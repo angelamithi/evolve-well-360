@@ -6,3 +6,4 @@ backend/.pytest_cache/
 *.aab
 app/android/local.properties
 .env
+*:Zone.Identifier
