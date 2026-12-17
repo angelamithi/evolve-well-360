@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.firebase/
+*.keystore
+*.jks
+android/app/release/
+android/.gradle/
+android/build/
+android/app/build/
+ios/App/App/public/
+ios/DerivedData/
+ios/App/Pods/
+.DS_Store

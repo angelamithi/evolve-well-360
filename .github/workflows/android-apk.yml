@@ -1,0 +1,57 @@
+# Builds a test APK of the Evolve Well 360 Android app on GitHub's computers.
+# Run it from the repository's Actions tab ("Build Android test APK" > Run workflow), or it runs by itself when app/ changes.
+# Set the repository variable API_URL (Settings > Secrets and variables > Actions > Variables), e.g.
+#   https://app.evolvewellhealthcare.co.ke/api
+# Without it the APK runs in demo mode with sample data.
+name: Build Android test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/android-apk.yml"]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the web part and copy it into the Android project
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+        run: |
+          npx vite build
+          npx cap sync android
+
+      - name: Build the APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evolve-well-360-test-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

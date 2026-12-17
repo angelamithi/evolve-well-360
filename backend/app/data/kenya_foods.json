@@ -1,0 +1,682 @@
+[
+{
+"n": "Ugali (sembe), 1 fist-sized piece",
+"sw": "ugali wa sembe",
+"k": 220,
+"p": 5,
+"c": 48,
+"f": 1,
+"fib": 2,
+"gi": "H"
+},
+{
+"n": "Ugali (sembe), 1 cup",
+"sw": "ugali wa sembe",
+"k": 360,
+"p": 8,
+"c": 78,
+"f": 1,
+"fib": 3,
+"gi": "H"
+},
+{
+"n": "Ugali (dona / whole maize), 1 fist-sized piece",
+"sw": "ugali wa dona",
+"k": 210,
+"p": 5,
+"c": 44,
+"f": 2,
+"fib": 5,
+"gi": "M"
+},
+{
+"n": "Ugali (millet & sorghum), 1 fist-sized piece",
+"sw": "ugali wa wimbi na mtama",
+"k": 200,
+"p": 6,
+"c": 42,
+"f": 2,
+"fib": 5,
+"gi": "M"
+},
+{
+"n": "Chapati (white flour), 1 piece",
+"sw": "chapati",
+"k": 300,
+"p": 6,
+"c": 40,
+"f": 13,
+"fib": 2,
+"gi": "M"
+},
+{
+"n": "Chapati (whole wheat), 1 piece",
+"sw": "chapati ya ngano nzima",
+"k": 260,
+"p": 7,
+"c": 36,
+"f": 10,
+"fib": 5,
+"gi": "M"
+},
+{
+"n": "White rice, 1 cup",
+"sw": "wali",
+"k": 240,
+"p": 4,
+"c": 53,
+"f": 0,
+"fib": 1,
+"gi": "H"
+},
+{
+"n": "Pilau, 1 cup",
+"sw": "pilau",
+"k": 350,
+"p": 12,
+"c": 50,
+"f": 11,
+"fib": 2,
+"gi": "H"
+},
+{
+"n": "Brown rice, 1 cup",
+"sw": "wali wa brown",
+"k": 215,
+"p": 5,
+"c": 45,
+"f": 2,
+"fib": 4,
+"gi": "M"
+},
+{
+"n": "Matoke, 1 cup",
+"sw": "matoke / ndizi za kupika",
+"k": 210,
+"p": 2,
+"c": 50,
+"f": 1,
+"fib": 3,
+"gi": "M"
+},
+{
+"n": "Arrow roots, boiled, 1 medium",
+"sw": "nduma",
+"k": 150,
+"p": 1,
+"c": 36,
+"f": 0,
+"fib": 4,
+"gi": "M"
+},
+{
+"n": "Sweet potato, boiled, 1 medium",
+"sw": "viazi vitamu / ngwaci",
+"k": 115,
+"p": 2,
+"c": 27,
+"f": 0,
+"fib": 4,
+"gi": "M"
+},
+{
+"n": "Cassava, boiled, 1 cup",
+"sw": "mihogo",
+"k": 200,
+"p": 2,
+"c": 48,
+"f": 0,
+"fib": 2,
+"gi": "M"
+},
+{
+"n": "Irish potatoes, boiled, 1 cup",
+"sw": "viazi / waru",
+"k": 135,
+"p": 3,
+"c": 31,
+"f": 0,
+"fib": 3,
+"gi": "H"
+},
+{
+"n": "Mukimo, 1 cup",
+"sw": "mukimo",
+"k": 280,
+"p": 8,
+"c": 52,
+"f": 5,
+"fib": 7,
+"gi": "H"
+},
+{
+"n": "Githeri, 1 cup",
+"sw": "githeri",
+"k": 300,
+"p": 13,
+"c": 52,
+"f": 4,
+"fib": 11,
+"gi": "L"
+},
+{
+"n": "Roast maize, 1 cob",
+"sw": "mahindi choma",
+"k": 160,
+"p": 5,
+"c": 34,
+"f": 2,
+"fib": 4,
+"gi": "M"
+},
+{
+"n": "Chips, 1 portion",
+"sw": "chipo / chips",
+"k": 450,
+"p": 5,
+"c": 55,
+"f": 23,
+"fib": 4,
+"gi": "H"
+},
+{
+"n": "Spaghetti, 1 cup",
+"sw": "spaghetti",
+"k": 220,
+"p": 8,
+"c": 43,
+"f": 1,
+"fib": 3,
+"gi": "M"
+},
+{
+"n": "Uji wa wimbi (millet porridge), no sugar, 1 mug",
+"sw": "uji wa wimbi bila sukari",
+"k": 140,
+"p": 4,
+"c": 28,
+"f": 1,
+"fib": 3,
+"gi": "M"
+},
+{
+"n": "Uji with sugar, 1 mug",
+"sw": "uji na sukari",
+"k": 210,
+"p": 4,
+"c": 45,
+"f": 1,
+"fib": 2,
+"gi": "H"
+},
+{
+"n": "Oats with milk, 1 bowl",
+"sw": "oats",
+"k": 250,
+"p": 10,
+"c": 40,
+"f": 6,
+"fib": 4,
+"gi": "M"
+},
+{
+"n": "White bread, 2 slices",
+"sw": "mkate mweupe",
+"k": 160,
+"p": 5,
+"c": 30,
+"f": 2,
+"fib": 1,
+"gi": "H"
+},
+{
+"n": "Brown bread, 2 slices",
+"sw": "mkate wa brown",
+"k": 160,
+"p": 8,
+"c": 28,
+"f": 2,
+"fib": 3,
+"gi": "H"
+},
+{
+"n": "Mandazi, 1 piece",
+"sw": "mandazi",
+"k": 200,
+"p": 3,
+"c": 25,
+"f": 10,
+"fib": 1,
+"gi": "H"
+},
+{
+"n": "Boiled egg",
+"sw": "yai la kuchemsha",
+"k": 78,
+"p": 6,
+"c": 1,
+"f": 5,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Spanish omelette (2 eggs, vegetables)",
+"sw": "omelette",
+"k": 220,
+"p": 13,
+"c": 5,
+"f": 16,
+"fib": 1,
+"gi": "L"
+},
+{
+"n": "Arrow roots & egg breakfast",
+"sw": "nduma na mayai",
+"k": 230,
+"p": 7,
+"c": 36,
+"f": 5,
+"fib": 4,
+"gi": "M"
+},
+{
+"n": "Chai with milk & sugar, 1 cup",
+"sw": "chai na sukari",
+"k": 110,
+"p": 3,
+"c": 16,
+"f": 4,
+"fib": 0,
+"gi": "H"
+},
+{
+"n": "Chai with milk, no sugar, 1 cup",
+"sw": "chai bila sukari",
+"k": 60,
+"p": 3,
+"c": 5,
+"f": 3,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Black coffee",
+"sw": "kahawa",
+"k": 5,
+"p": 0,
+"c": 1,
+"f": 0,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Milk, 1 glass",
+"sw": "maziwa",
+"k": 150,
+"p": 8,
+"c": 12,
+"f": 8,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Mursik (fermented milk), 1 glass",
+"sw": "mursik / maziwa lala",
+"k": 150,
+"p": 8,
+"c": 11,
+"f": 8,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Soda, 500 ml",
+"sw": "soda",
+"k": 210,
+"p": 0,
+"c": 54,
+"f": 0,
+"fib": 0,
+"gi": "H"
+},
+{
+"n": "Packet juice, 500 ml",
+"sw": "juice ya pakiti",
+"k": 230,
+"p": 0,
+"c": 56,
+"f": 0,
+"fib": 0,
+"gi": "H"
+},
+{
+"n": "Beans stew, 1 cup",
+"sw": "maharagwe",
+"k": 240,
+"p": 15,
+"c": 40,
+"f": 3,
+"fib": 12,
+"gi": "L"
+},
+{
+"n": "Ndengu (green grams) stew, 1 cup",
+"sw": "ndengu / pojo",
+"k": 230,
+"p": 16,
+"c": 39,
+"f": 1,
+"fib": 13,
+"gi": "L"
+},
+{
+"n": "Njahi (black beans), 1 cup",
+"sw": "njahi",
+"k": 230,
+"p": 15,
+"c": 40,
+"f": 1,
+"fib": 14,
+"gi": "L"
+},
+{
+"n": "Kamande (lentils), 1 cup",
+"sw": "kamande",
+"k": 230,
+"p": 18,
+"c": 39,
+"f": 1,
+"fib": 15,
+"gi": "L"
+},
+{
+"n": "Omena stew, 1 cup",
+"sw": "omena / dagaa",
+"k": 260,
+"p": 30,
+"c": 6,
+"f": 12,
+"fib": 1,
+"gi": "L"
+},
+{
+"n": "Grilled tilapia, 1 fillet",
+"sw": "samaki wa kuchoma",
+"k": 220,
+"p": 40,
+"c": 0,
+"f": 6,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Fried fish, 1 medium",
+"sw": "samaki wa kukaanga",
+"k": 380,
+"p": 38,
+"c": 4,
+"f": 23,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Nyama choma (goat), 150 g",
+"sw": "nyama choma ya mbuzi",
+"k": 330,
+"p": 38,
+"c": 0,
+"f": 19,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Beef stew, 1 cup",
+"sw": "nyama ya ng'ombe ya kupika",
+"k": 320,
+"p": 28,
+"c": 8,
+"f": 19,
+"fib": 1,
+"gi": "L"
+},
+{
+"n": "Kienyeji chicken stew, 1 piece",
+"sw": "kuku wa kienyeji",
+"k": 280,
+"p": 30,
+"c": 4,
+"f": 16,
+"fib": 1,
+"gi": "L"
+},
+{
+"n": "Chicken breast, 150 g",
+"sw": "kuku (kifua)",
+"k": 250,
+"p": 46,
+"c": 0,
+"f": 6,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Matumbo stew, 1 cup",
+"sw": "matumbo",
+"k": 230,
+"p": 22,
+"c": 6,
+"f": 13,
+"fib": 1,
+"gi": "L"
+},
+{
+"n": "Groundnuts, 1 handful",
+"sw": "njugu karanga",
+"k": 170,
+"p": 7,
+"c": 5,
+"f": 14,
+"fib": 2,
+"gi": "L"
+},
+{
+"n": "Sukuma wiki, 1 cup",
+"sw": "sukuma wiki",
+"k": 70,
+"p": 4,
+"c": 8,
+"f": 4,
+"fib": 4,
+"gi": "L"
+},
+{
+"n": "Managu (African nightshade), 1 cup",
+"sw": "managu",
+"k": 60,
+"p": 5,
+"c": 6,
+"f": 3,
+"fib": 4,
+"gi": "L"
+},
+{
+"n": "Terere (amaranth), 1 cup",
+"sw": "terere / mchicha",
+"k": 50,
+"p": 4,
+"c": 6,
+"f": 2,
+"fib": 4,
+"gi": "L"
+},
+{
+"n": "Kunde (cowpea leaves), 1 cup",
+"sw": "kunde",
+"k": 60,
+"p": 5,
+"c": 7,
+"f": 2,
+"fib": 4,
+"gi": "L"
+},
+{
+"n": "Cabbage, fried, 1 cup",
+"sw": "kabichi",
+"k": 90,
+"p": 2,
+"c": 9,
+"f": 5,
+"fib": 4,
+"gi": "L"
+},
+{
+"n": "Kachumbari, 1 cup",
+"sw": "kachumbari",
+"k": 40,
+"p": 1,
+"c": 9,
+"f": 0,
+"fib": 2,
+"gi": "L"
+},
+{
+"n": "Mixed salad, 1 bowl",
+"sw": "saladi",
+"k": 60,
+"p": 2,
+"c": 10,
+"f": 1,
+"fib": 4,
+"gi": "L"
+},
+{
+"n": "Avocado, half",
+"sw": "parachichi",
+"k": 160,
+"p": 2,
+"c": 9,
+"f": 15,
+"fib": 7,
+"gi": "L"
+},
+{
+"n": "Banana, ripe, 1 medium",
+"sw": "ndizi",
+"k": 105,
+"p": 1,
+"c": 27,
+"f": 0,
+"fib": 3,
+"gi": "M"
+},
+{
+"n": "Pawpaw, 1 cup",
+"sw": "papai",
+"k": 60,
+"p": 1,
+"c": 15,
+"f": 0,
+"fib": 3,
+"gi": "M"
+},
+{
+"n": "Mango, 1 medium",
+"sw": "embe",
+"k": 200,
+"p": 3,
+"c": 50,
+"f": 1,
+"fib": 5,
+"gi": "L"
+},
+{
+"n": "Orange, 1 medium",
+"sw": "chungwa",
+"k": 60,
+"p": 1,
+"c": 15,
+"f": 0,
+"fib": 3,
+"gi": "L"
+},
+{
+"n": "Watermelon, 1 slice",
+"sw": "tikiti maji",
+"k": 85,
+"p": 2,
+"c": 21,
+"f": 0,
+"fib": 1,
+"gi": "H"
+},
+{
+"n": "Pineapple, 1 cup",
+"sw": "nanasi",
+"k": 80,
+"p": 1,
+"c": 21,
+"f": 0,
+"fib": 2,
+"gi": "M"
+},
+{
+"n": "Guava, 1",
+"sw": "pera",
+"k": 40,
+"p": 1,
+"c": 8,
+"f": 1,
+"fib": 3,
+"gi": "L"
+},
+{
+"n": "Plain yoghurt, 1 cup",
+"sw": "yoghurt bila sukari",
+"k": 150,
+"p": 9,
+"c": 17,
+"f": 8,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Flavoured yoghurt, 250 ml",
+"sw": "yoghurt yenye ladha",
+"k": 230,
+"p": 8,
+"c": 38,
+"f": 5,
+"fib": 0,
+"gi": "M"
+},
+{
+"n": "Samosa (beef), 1 piece",
+"sw": "sambusa",
+"k": 250,
+"p": 8,
+"c": 24,
+"f": 14,
+"fib": 2,
+"gi": "M"
+},
+{
+"n": "Smokie / sausage, 1",
+"sw": "smokie",
+"k": 160,
+"p": 6,
+"c": 3,
+"f": 14,
+"fib": 0,
+"gi": "L"
+},
+{
+"n": "Biscuits, 4 pieces",
+"sw": "biskuti",
+"k": 190,
+"p": 3,
+"c": 28,
+"f": 7,
+"fib": 1,
+"gi": "H"
+}
+]

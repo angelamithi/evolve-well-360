@@ -1,0 +1,8 @@
+deploy/.env
+backend/dev.db
+backend/.pytest_cache/
+**/__pycache__/
+*.apk
+*.aab
+app/android/local.properties
+.env

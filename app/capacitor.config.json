@@ -1,0 +1,10 @@
+{
+  "appId": "ke.co.evolvewellhealthcare.app",
+  "appName": "Evolve Well",
+  "webDir": "dist",
+  "backgroundColor": "#023330",
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#023330", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#023330", "overlaysWebView": false }
+  }
+}

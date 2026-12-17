@@ -1,0 +1,34 @@
+{
+	servers {
+		# Keep the visitor's real address when another proxy on this server forwards to us (sign-in limits use it).
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle /api/* {
+		request_body {
+			max_size 8MB
+		}
+		reverse_proxy api:8000
+	}
+
+	# The website is the clinicians' dashboard. (The members' app is in the app stores.)
+	handle {
+		root * /srv/portal
+		rewrite / /dashboard.html
+		try_files {path} /dashboard.html
+		file_server
+	}
+}

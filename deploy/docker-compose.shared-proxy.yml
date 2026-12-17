@@ -1,0 +1,19 @@
+# Used when another Caddy (or nginx/Traefik) running in Docker already owns ports 80 and 443 on this server.
+# Evolve then publishes no ports at all: its web container joins that proxy's Docker network as "evolve-web",
+# and the proxy forwards your domain to evolve-web:80 and handles HTTPS.
+# Switched on from .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.shared-proxy.yml
+#   PROXY_NETWORK=<the proxy's Docker network>
+#   SITE_ADDRESS=:80
+services:
+  web:
+    ports: !reset []
+    networks:
+      default: {}
+      proxy:
+        aliases: [evolve-web]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?set PROXY_NETWORK in .env to the proxy's Docker network}
