@@ -21,7 +21,7 @@ const S = { tab: 'home', sub: 'food', metric: 'kg', meal: 'Lunch', dtab: 'over',
 
 /* ---------- small helpers ---------- */
 const I = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const IC = { home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', track: '<path d="M3 12h4l3-8 4 16 3-8h4"/>', mind: '<path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.6 12 20 12 20z"/>', her: '<circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/>', care: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', tri: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', chat: '<path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/>', pill: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>', star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 16h15a3 3 0 1 1-3 3M3 12h18"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/>', scale: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a4 4 0 0 1 6 0l-2 2"/>', drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', sh: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', gt: '<path d="M9 6l6 6-6 6"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/>', plus: '<path d="M12 5v14M5 12h14"/>', coach: '<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', chart: '<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/>', fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1 1 2 2 3 2 0-2 0-3 0-5z"/>', back: '<path d="M15 6l-6 6 6 6"/>', send: '<path d="M4 12l16-8-6 16-2-7z"/>', food: '<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>', run: '<circle cx="14" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M6 12l3-4 4 1 3 4M9 8l-1 5"/>', glass: '<path d="M6 3h12l-2 18H8z"/><path d="M7 9h10"/>', steps: '<path d="M8 14c-2 0-3-2-3-5s1-5 3-5 3 2 3 5-1 5-3 5zM16 20c-2 0-3-2-3-5s1-5 3-5 3 2 3 5-1 5-3 5z"/>' };
+const IC = { move: '<circle cx="14" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M6 12l3-4 4 1 3 4M9 8l-1 5"/>', home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', track: '<path d="M3 12h4l3-8 4 16 3-8h4"/>', mind: '<path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.6 12 20 12 20z"/>', her: '<circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/>', care: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', tri: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', chat: '<path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/>', pill: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>', star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 16h15a3 3 0 1 1-3 3M3 12h18"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/>', scale: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a4 4 0 0 1 6 0l-2 2"/>', drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', sh: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', gt: '<path d="M9 6l6 6-6 6"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/>', plus: '<path d="M12 5v14M5 12h14"/>', coach: '<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', chart: '<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/>', fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1 1 2 2 3 2 0-2 0-3 0-5z"/>', back: '<path d="M15 6l-6 6 6 6"/>', send: '<path d="M4 12l16-8-6 16-2-7z"/>', food: '<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>', run: '<circle cx="14" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M6 12l3-4 4 1 3 4M9 8l-1 5"/>', glass: '<path d="M6 3h12l-2 18H8z"/><path d="M7 9h10"/>', steps: '<path d="M8 14c-2 0-3-2-3-5s1-5 3-5 3 2 3 5-1 5-3 5zM16 20c-2 0-3-2-3-5s1-5 3-5 3 2 3 5-1 5-3 5z"/>' };
 const li = (ic, title, sub, attrs) => `<button class="li" ${attrs}><span class="ic">${I(IC[ic])}</span><span>${title}${sub ? `<small>${sub}</small>` : ''}</span><span class="gt">${I(IC.gt)}</span></button>`;
 function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const n = document.createElement('div'); n.className = 'toast'; n.textContent = t; document.body.appendChild(n); setTimeout(() => n.remove(), 3500); }
 let authEmail = '';
@@ -140,22 +140,20 @@ function showOnboard() {
 
 /* ---------- member app ---------- */
 const mealNow = () => { const h = new Date().getHours(); return h < 11 ? 'Breakfast' : h < 16 ? 'Lunch' : h < 21 ? 'Supper' : 'Snacks'; };
-const TITLES = { home: '', track: 'Track', coach: 'Nutrition coach', mind: 'Mind', her: 'Her health', care: 'Care' };
-const TABS = [['home', 'Home'], ['track', 'Track'], ['mind', 'Mind'], ['her', 'Her health'], ['care', 'Care']];
+const TITLES = { home: '', food: 'Nutrition', move: 'Fitness', coach: 'Nutrition coach', mind: 'Mind', her: 'Her health', care: 'Consult' };
+const TABS = [['home', 'Home'], ['food', 'Nutrition'], ['move', 'Fitness'], ['mind', 'Mind'], ['her', 'Her health'], ['care', 'Consult']];
 const V = {
   home() {
-    const sc = score(p), k = tot(p), open = p.tasks.filter(t => !t.done), nx = (p.next || 'Not booked').split(' · ');
-    const shown = S.allTasks ? p.tasks : p.tasks.filter(t => !t.done).slice(0, 3);
+    const sc = score(p), k = tot(p);
     const stat = (v, sub, pc, col, act, lab) => `<div class="stat"><div class="row sp"><span class="num">${v}</span>${act ? `<button class="plus" data-act="${act}" aria-label="${lab}">+</button>` : ''}</div><small>${sub}</small><div class="mini"><i style="width:${Math.min(100, pc)}%;background:${col}"></i></div></div>`;
     return `<div class="hero"><span class="hello">Habari ${esc((p.name || '').split(' ')[0])}</span>
     <button class="score" data-open="score">${ring(sc.all, 100, '#c8902a', sc.all, '#eadfbf')}<span><span class="t">Your 360 score</span><span class="mute">Focus today: ${sc.low.toLowerCase()}</span><span class="more">See breakdown</span></span></button>
     <div class="stats">${stat(Math.round(k.k), 'of ' + p.t.kcal + ' kcal', k.k / p.t.kcal * 100, 'var(--gold)')}${stat((p.steps / 1000).toFixed(1) + 'k', 'of ' + p.t.steps / 1000 + 'k steps' + (p.stepsSrc !== 'manual' ? ' · synced' : ''), p.steps / p.t.steps * 100, 'var(--teal2)', p.stepsSrc === 'manual' ? 'steps' : '', 'Add 1,000 steps')}${stat(p.water, 'of ' + p.t.water + ' glasses', p.water / p.t.water * 100, '#2f6fb5', 'water', 'Add a glass of water')}</div></div>
-    <div class="h"><h3>Today's plan</h3>${p.tasks.length > 3 || p.tasks.some(t => t.done) ? `<button class="lnk" data-alltasks="1">${S.allTasks ? 'Show less' : `All ${p.tasks.length}`}</button>` : ''}</div>
-    <div class="card" style="padding:4px 18px">${shown.map(t => `<button class="task ${t.done ? 'done' : ''}" data-task="${p.tasks.indexOf(t)}"><span class="chk">${t.done ? '✓' : ''}</span><span>${esc(t.text)}</span></button>`).join('') || `<p class="mute">${p.tasks.length ? 'All done for today. Well done.' : 'Your care team will add your plan here.'}</p>`}</div>
-    <div class="h"><h3>Next</h3></div>
-    <div class="card list">${li('cal', esc(nx[0] === 'Not booked' ? 'No appointment yet' : nx[0]), esc(nx[1] || 'Book a doctor'), 'data-open="book"')}${p.psyNext && p.psyNext !== 'Not booked' ? li('mind', esc(p.psyNext.split(' · ')[0]), 'Psychologist', 'data-open="psy"') : ''}</div>`;
+    <div class="h"><h3>Your body</h3></div>
+    ${T.body()}`;
   },
-  track() { return `<div class="seg2">${[['food', 'Food'], ['move', 'Fitness'], ['body', 'Body']].map(([k, n]) => `<button data-sub="${k}" aria-pressed="${S.sub === k}">${n}</button>`).join('')}</div>` + T[S.sub](); },
+  food() { return T.food(); },
+  move() { return T.move(); },
   mind() {
     const lm = lastMood(p), done = lm && lm.d === today();
     return `
@@ -421,7 +419,7 @@ function coachSuggestions() {
 const fmtCoach = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 function coachChat() {
   const msgs = S.coachMsgs || [];
-  return `<div class="cbar"><button class="lnk2" data-coach="home">${I(IC.back)} Care</button><span class="row" style="gap:14px"><button class="lnk2" data-open="nurup">${{ en: 'English', sw: 'Kiswahili', mix: 'Mix' }[p.diet.lang]} · Personalise</button>${msgs.length ? '<button class="lnk2" data-coachclear="1">Clear</button>' : ''}</span></div>
+  return `<div class="cbar"><button class="lnk2" data-coach="home">${I(IC.back)} Consult</button><span class="row" style="gap:14px"><button class="lnk2" data-open="nurup">${{ en: 'English', sw: 'Kiswahili', mix: 'Mix' }[p.diet.lang]} · Personalise</button>${msgs.length ? '<button class="lnk2" data-coachclear="1">Clear</button>' : ''}</span></div>
   <div class="cmsgs" id="cmsgs">${S.coachMsgs === null ? '<p class="mute">Loading…</p>' : ''}
   <div class="nuru"><span class="nav2">N</span><span><b>Nuru</b><small>Your nutrition coach · AI · reviewed by your nutritionist${isDiabetic(p) ? ' · diabetes mode' : ''}</small></span></div>
   <div class="bub">${coachGreeting()}</div>
@@ -433,7 +431,7 @@ function coachChat() {
 function coachInsights() {
   const days = Array.from({ length: 7 }, (_, i) => ago(i)), tots = days.map(d => dayTot(p, d)), lg = tots.filter(t => t.n), n = lg.length || 1, mt = macroTargets(p);
   const r = S.ins;
-  return `<div class="cbar"><button class="lnk2" data-coach="home">${I(IC.back)} Care</button></div>
+  return `<div class="cbar"><button class="lnk2" data-coach="home">${I(IC.back)} Consult</button></div>
   <div class="card"><h3>Your last 7 days</h3><div class="stats" style="border:0;margin-top:6px;padding-top:0">
   <div class="stat"><span class="num">${Math.round(lg.reduce((s, t) => s + t.k, 0) / n)}</span><small>avg kcal (goal ${mt.k})</small></div>
   <div class="stat"><span class="num">${Math.round(lg.reduce((s, t) => s + t.p, 0) / n)} g</span><small>avg protein (goal ${mt.p})</small></div>
@@ -570,7 +568,7 @@ function onMemberClick(e) {
   if (D.savescan) {
     const m = $('sm2').value, rows = [...$('sheet').querySelectorAll('[data-si]')].filter(c => c.checked).map(c => scanItems[c.dataset.si]);
     if (!rows.length) { toast('Tick at least one food'); return; }
-    S.tab = 'track'; S.sub = 'food'; S.openMeal = m; S.foodView = 'day';
+    S.tab = 'food'; S.openMeal = m; S.foodView = 'day';
     const sum = k => rows.reduce((s, x) => s + (x[k] || 0), 0), r = lastScan?.r || {};
     const entry = { m, n: (rows.length === scanItems.length && r.title) ? r.title : rows.map(x => x.name).join(', '), k: sum('kcal'), p: sum('protein'), c: sum('carbs'), f: sum('fat'), ai: true, gi: mealGi(rows), items: rows.map(x => x.name + (x.portion ? ', ' + x.portion : '')) };
     return act(async () => {
@@ -629,7 +627,7 @@ function renderM(keep) {
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${I(IC[k])}${k === 'her' ? her : l}</button>`).join('');
   scr.classList.toggle('chat', S.tab === 'care' && S.coach === 'chat');
   const y = scr.scrollTop; scr.innerHTML = V[S.tab](); scr.scrollTop = keep ? y : 0;
-  if (S.tab === 'track' && S.sub === 'body') {
+  if (S.tab === 'home') {
     chart($('c2'), p.w.filter(x => x[S.metric]).map(x => ({ y: x[S.metric], l: fmt(x.d) })), { kg: 'var(--teal2)', fat: '#c8902a', mus: '#2f6fb5', waist: '#b8361f' }[S.metric]);
     if (p.mods.includes('glucose')) chart($('c3'), p.glu.slice(-10).map(x => ({ y: x.v, l: fmt(x.d) })), '#b8361f', [4, p.t.gluMax]);
   }

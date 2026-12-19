@@ -161,7 +161,7 @@ Members tap **Count my steps automatically** on Track → Fitness. The app then 
 
 Modelled on how the Macros AI coach routes diabetic users to their own prompts, adapted for a clinic:
 
-- **Language.** The member picks English, Kiswahili or a mix (Care › Nuru › Personalise). Nuru's replies, greeting, suggested questions and weekly review follow it.
+- **Language.** The member picks English, Kiswahili or a mix (Consult › Nuru › Personalise). Nuru's replies, greeting, suggested questions and weekly review follow it.
 - **Personal.** Foods they love and avoid, a "keep it affordable" option, and the nutritionist's written guidance all go into Nuru's instructions.
 - **Diabetes mode** turns on when the care team sets a diabetes type, or glucose tracking is on. Nuru then:
   - plans on the Kenyan diabetes plate
