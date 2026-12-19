@@ -301,3 +301,46 @@ def test_food_table_shared_with_app():
     a = json.load(open(os.path.join(here, "..", "app", "data", "kenya_foods.json")))
     b = json.load(open(os.path.join(here, "..", "..", "app", "src", "kenya-foods.json")))
     assert a == b and all(f["gi"] in "LMH" for f in a)
+
+
+def test_gemini_busy_retries_then_backup_model(monkeypatch):
+    from google.genai import errors
+    from app.routers import ai
+    calls = []
+
+    class Models:
+        def generate_content(self, model, **kw):
+            calls.append(model)
+            if model == "main":
+                raise errors.APIError(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
+            return type("R", (), {"text": '{"title":"Githeri","items":[]}'})()
+
+    monkeypatch.setattr(ai, "_gemini", lambda: type("C", (), {"models": Models()})())
+    monkeypatch.setattr(ai.time, "sleep", lambda s: None)
+    import dataclasses
+    monkeypatch.setattr(ai, "settings", dataclasses.replace(ai.settings, gemini_model="main", gemini_fallback_model="backup"))
+    assert ai.gemini_json("sys", "hi")["title"] == "Githeri"
+    assert calls == ["main", "main", "main", "backup"]
+    # no backup model: a clear "busy" error, which the endpoints turn into a 503 with a friendly message
+    monkeypatch.setattr(ai, "settings", dataclasses.replace(ai.settings, gemini_fallback_model=""))
+    try:
+        ai.gemini_json("sys", "hi")
+        assert False
+    except ai.AIBusy:
+        pass
+
+
+def test_scan_busy_gives_friendly_503(c, monkeypatch):
+    from app.routers import ai
+    tok, uid = member(c)
+    import dataclasses
+    monkeypatch.setattr(ai, "settings", dataclasses.replace(ai.settings, gemini_api_key="x"))
+
+    def busy(*a):
+        raise ai.AIBusy()
+    monkeypatch.setattr(ai, "gemini_scan", busy)
+    import base64, io
+    from PIL import Image
+    buf = io.BytesIO(); Image.new("RGB", (64, 64), (200, 120, 40)).save(buf, "JPEG")
+    r = c.post("/api/ai/scan-meal", json={"image": base64.b64encode(buf.getvalue()).decode(), "mime": "image/jpeg"}, headers=H(tok))
+    assert r.status_code == 503 and "busy" in r.json()["detail"]

@@ -7,6 +7,7 @@ or prediabetes the care team's carb budgets, Kenyan low-GI foods and their own g
 import base64
 import binascii
 import json
+import time
 import logging
 import os
 import re
@@ -70,6 +71,7 @@ INSIGHTS_PROMPT = (
 )
 
 MAX_BYTES = 4 * 1024 * 1024
+BUSY_MSG = "The AI service is very busy right now. Please try again in a minute."
 _client = None
 
 
@@ -81,14 +83,41 @@ def _gemini():
     return _client
 
 
+BUSY_CODES = {429, 500, 503, 504}
+
+
+class AIBusy(Exception):
+    """Google's AI is overloaded or rate-limited right now (after retries and the backup model)."""
+
+
+def _generate(**kw):
+    """generate_content with retries when Gemini is overloaded (503) or rate-limited (429), then the backup
+    model (GEMINI_FALLBACK_MODEL) if one is set. About 20 seconds at most before giving up."""
+    from google.genai import errors
+    models = [settings.gemini_model] + ([settings.gemini_fallback_model] if settings.gemini_fallback_model else [])
+    last = None
+    for mi, model in enumerate(models):
+        for attempt, wait in enumerate((0, 2, 5) if mi == 0 else (0, 3)):
+            if wait:
+                time.sleep(wait)
+            try:
+                return _gemini().models.generate_content(model=model, **kw)
+            except errors.APIError as e:
+                if getattr(e, "code", None) not in BUSY_CODES:
+                    raise
+                last = e
+                log.warning("Gemini %s busy (%s), attempt %d", model, e.code, attempt + 1)
+    raise AIBusy() from last
+
+
 def _json(txt: str) -> dict:
     return json.loads(re.sub(r"^```(json)?|```$", "", (txt or "").strip()).strip())
 
 
 def gemini_scan(image: bytes, mime: str) -> dict:
     from google.genai import types
-    res = _gemini().models.generate_content(
-        model=settings.gemini_model, contents=[types.Part.from_bytes(data=image, mime_type=mime), SCAN_PROMPT],
+    res = _generate(
+        contents=[types.Part.from_bytes(data=image, mime_type=mime), SCAN_PROMPT],
         config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.2))
     return _json(res.text)
 
@@ -97,16 +126,16 @@ def gemini_chat(system: str, history: list[dict]) -> str:
     """history: [{'role': 'user'|'model', 'text': str}], ending with the member's message."""
     from google.genai import types
     contents = [types.Content(role=h["role"], parts=[types.Part.from_text(text=h["text"])]) for h in history]
-    res = _gemini().models.generate_content(
-        model=settings.gemini_model, contents=contents,
+    res = _generate(
+        contents=contents,
         config=types.GenerateContentConfig(system_instruction=system, temperature=0.6, max_output_tokens=700))
     return (res.text or "").strip()
 
 
 def gemini_json(system: str, prompt: str) -> dict:
     from google.genai import types
-    res = _gemini().models.generate_content(
-        model=settings.gemini_model, contents=[prompt],
+    res = _generate(
+        contents=[prompt],
         config=types.GenerateContentConfig(system_instruction=system, response_mime_type="application/json", temperature=0.4))
     return _json(res.text)
 
@@ -167,6 +196,8 @@ def scan_meal(body: ScanIn, db: DB = Depends(get_db), user: m.User = Depends(cur
         raise HTTPException(429, f"You have used today's {limit} meal scans")
     try:
         r = gemini_scan(jpeg, "image/jpeg")
+    except AIBusy:
+        raise HTTPException(503, BUSY_MSG)
     except Exception:
         log.exception("Gemini scan failed")
         raise HTTPException(502, "The meal scan service did not answer. Try again.")
@@ -272,6 +303,8 @@ def coach(body: CoachIn, db: DB = Depends(get_db), user: m.User = Depends(curren
     left = _spend(db, user, prof)
     try:
         reply = gemini_chat(_system(db, user.id), history)
+    except AIBusy:
+        raise HTTPException(503, BUSY_MSG)
     except Exception:
         log.exception("Gemini coach failed")
         raise HTTPException(502, "The coach did not answer. Try again.")
@@ -307,6 +340,8 @@ def insights(db: DB = Depends(get_db), user: m.User = Depends(current_user)):
                           + (f", GI {f['gi']}" if f.get("gi") else "") for f in food)
     try:
         r = gemini_json(COACH_RULES + "\n\n" + nuru_rules(p), INSIGHTS_PROMPT + "\n\n" + _context(db, user.id) + "\n\nFood log:\n" + log_lines)
+    except AIBusy:
+        raise HTTPException(503, BUSY_MSG)
     except Exception:
         log.exception("Gemini insights failed")
         raise HTTPException(502, "The coach did not answer. Try again.")

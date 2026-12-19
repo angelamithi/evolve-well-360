@@ -15,6 +15,8 @@ class Settings:
     fernet_key: str = os.environ.get("FERNET_KEY", "")
     gemini_api_key: str = os.environ.get("GEMINI_API_KEY", "")
     gemini_model: str = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+    # Optional second model, used when the main one is overloaded (e.g. a "flash-lite" model listed in AI Studio).
+    gemini_fallback_model: str = os.environ.get("GEMINI_FALLBACK_MODEL", "")
     timezone: str = os.environ.get("APP_TIMEZONE", "Africa/Nairobi")
     session_days: int = int(os.environ.get("SESSION_DAYS", "30"))
     # Origins allowed to call the API from a browser or app web view.

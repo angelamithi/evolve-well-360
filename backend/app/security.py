@@ -20,7 +20,11 @@ TZ = ZoneInfo(settings.timezone)
 if settings.fernet_key:
     _fernet = Fernet(settings.fernet_key.encode())
 else:  # development only: data encrypted with a throwaway key is unreadable after restart
-    log.warning("FERNET_KEY not set: using a temporary key. Set it in production.")
+    if not settings.database_url.startswith("sqlite"):
+        # On the real server a temporary key would make every message, journal and note unreadable after a restart,
+        # and each worker process would use a different one. Refuse to start instead.
+        raise RuntimeError("FERNET_KEY is not set in deploy/.env. Generate one (see DEPLOY.md) and restart.")
+    log.warning("FERNET_KEY not set: using a temporary key (development only).")
     _fernet = Fernet(Fernet.generate_key())
 
 
