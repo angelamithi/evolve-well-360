@@ -56,7 +56,7 @@ export function createApiStore(base) {
       for (const f of m.food || []) if (f.img && f.img.startsWith('/')) f.img = origin + f.img;
       return m;
     },
-    async saveLog(id, type, entry, lid) { return (await call('POST', M(id) + '/logs', { type, data: entry, id: lid || null, d: today() })).id; },
+    async saveLog(id, type, entry, lid, d) { return (await call('POST', M(id) + '/logs', { type, data: entry, id: lid || null, d: d || today() })).id; },
     delLog: (id, lid) => call('DELETE', M(id) + '/logs/' + encodeURIComponent(lid)),
     saveJournal: (id, d, text) => call('PUT', M(id) + '/journal/' + d, { text }),
     setDay: (id, patch) => call('PATCH', M(id) + '/day', { ...patch, d: today() }),

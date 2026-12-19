@@ -1,7 +1,7 @@
 // AI features. The live app always goes through the Evolve Well server, which asks Google Gemini
 // (the key stays on the server). Demo mode: when opened as a Claude artifact the demo uses Claude so the
 // prototype gives real answers; anywhere else it shows sample answers.
-import { today, ago, tot, dayTot, macroTargets, last, isDiabetic, dmType, DM, mealChecks, carbMetrics, giOf, FOODS } from './model.js';
+import { today, ago, tot, dayTot, macroTargets, last, isDiabetic, dmType, DM, mealChecks, carbMetrics, giOf, FOODS, latestA1c } from './model.js';
 
 const SAMPLE = { title: 'Ugali with sukuma wiki and beef stew', items: [{ name: 'Ugali', portion: '1 cup', kcal: 360, protein: 8, carbs: 78, fat: 1, gi: 'H' }, { name: 'Sukuma wiki', portion: '1 cup', kcal: 90, protein: 4, carbs: 8, fat: 6, gi: 'L' }, { name: 'Beef stew', portion: '1 cup', kcal: 320, protein: 28, carbs: 8, fat: 19, gi: 'L' }], confidence: 'medium', tip: 'Swap half the ugali for extra sukuma to cut about 180 kcal.', sample: true };
 
@@ -53,10 +53,11 @@ export function nuruRules(p) {
 }
 function glucoseContext(p, days) {
   if (!isDiabetic(p)) return [];
-  const d = p.diet, m = carbMetrics(p, days), td = mealChecks(p, [today()]), pairs = m.checks.filter(c => c.after);
+  const d = p.diet, m = carbMetrics(p, days), td = mealChecks(p, [today()]), pairs = m.checks.filter(c => c.after), a1 = latestA1c(p), rbs = p.glu.filter(g => g.c === 'Random (RBS)' && days.includes(g.d));
   const wd = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' });
   return [
-    `Diabetes: ${DM_NAME[dmType(p)]}${d.lows ? ', takes medicine that can cause lows' : ''}${d.a1c ? `; latest HbA1c ${d.a1c}%${d.a1cD ? ` (${d.a1cD})` : ''}` : ''}.`,
+    `Diabetes: ${DM_NAME[dmType(p)]}${d.lows ? ', takes medicine that can cause lows' : ''}${a1 ? `; latest HbA1c ${a1.v}%${a1.d ? ` (${a1.d})` : ''}` : ''}.`,
+    ...(rbs.length ? ['Random blood sugar (RBS) this week: ' + rbs.slice(-5).map(g => g.v).join(', ') + ' mmol/L.'] : []),
     ...(td.length ? ['Carbs today by meal: ' + td.map(c => `${c.m} ${c.n}: ${c.c} g (budget ${c.lo}-${c.hi})`).join('; ') + '.'] : []),
     ...(Object.keys(m.avgByMeal).length ? ['7-day average carbs: ' + Object.entries(m.avgByMeal).map(([k, v]) => `${k} ${v} g`).join(', ') + (m.inBudget != null ? `; ${m.inBudget}% of main meals within budget` : '') + '.'] : []),
     ...(m.fasting ? [`Fasting readings within target (up to ${p.t.gluMax}): ${m.fasting[0]} of ${m.fasting[1]} this week.`] : []),

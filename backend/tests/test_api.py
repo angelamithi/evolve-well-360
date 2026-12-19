@@ -108,7 +108,7 @@ def test_staff_roles_and_privacy(c):
     assert c.patch(f"/api/members/{uid}", json={"plan": "premier", "t": {"kcal": 1500}, "meds": [{"n": "Metformin 500 mg", "f": "With supper"}]}, headers=H(doc)).status_code == 200
     p = c.get(f"/api/members/{uid}", headers=H(tok)).json()
     assert p["plan"] == "premier" and p["t"]["kcal"] == 1500 and p["t"]["goal"] == 80 and p["meds"][0]["n"] == "Metformin 500 mg"
-    assert c.post(f"/api/members/{uid}/logs", json={"type": "w", "data": {"kg": 1}}, headers=H(doc)).status_code == 403
+    assert c.post(f"/api/members/{uid}/logs", json={"type": "mood", "data": {"v": 3}}, headers=H(doc)).status_code == 403
     # messages
     c.post(f"/api/members/{uid}/messages", json={"text": "Hello doctor"}, headers=H(tok))
     assert ["w", "Unanswered message"] in c.get(f"/api/members/{uid}", headers=H(doc)).json()["flags"]
@@ -344,3 +344,37 @@ def test_scan_busy_gives_friendly_503(c, monkeypatch):
     buf = io.BytesIO(); Image.new("RGB", (64, 64), (200, 120, 40)).save(buf, "JPEG")
     r = c.post("/api/ai/scan-meal", json={"image": base64.b64encode(buf.getvalue()).decode(), "mime": "image/jpeg"}, headers=H(tok))
     assert r.status_code == 503 and "busy" in r.json()["detail"]
+
+
+def test_clinicians_record_readings_and_hba1c(c):
+    from datetime import date, timedelta
+    tok, uid = member(c, "readings@clinic.co.ke")
+    doc = staff(c, "doc9@clinic.co.ke", "doctor")
+    fit = staff(c, "fit9@clinic.co.ke", "fitness")
+    psy = staff(c, "psy9@clinic.co.ke", "psychologist")
+    # the fitness coach records body measurements; the doctor an HbA1c lab result from last month and an RBS
+    assert c.post(f"/api/members/{uid}/logs", json={"type": "w", "data": {"kg": 88.4, "fat": 37.5, "mus": 29.9, "waist": 93}}, headers=H(fit)).status_code == 200
+    lab = (date.today() - timedelta(days=30)).isoformat()
+    r = c.post(f"/api/members/{uid}/logs", json={"type": "a1c", "data": {"v": 8.2}, "d": lab}, headers=H(doc))
+    assert r.status_code == 200
+    a1c_id = r.json()["id"]
+    assert c.post(f"/api/members/{uid}/logs", json={"type": "glu", "data": {"c": "Random (RBS)", "v": 12.4}}, headers=H(doc)).status_code == 200
+    # the fitness coach may not record blood sugar; the psychologist records nothing; nobody records food for the member
+    assert c.post(f"/api/members/{uid}/logs", json={"type": "glu", "data": {"c": "Fasting", "v": 6.1}}, headers=H(fit)).status_code == 403
+    assert c.post(f"/api/members/{uid}/logs", json={"type": "w", "data": {"kg": 80}}, headers=H(psy)).status_code == 403
+    assert c.post(f"/api/members/{uid}/logs", json={"type": "food", "data": {"m": "Lunch", "n": "x", "k": 1}}, headers=H(doc)).status_code == 403
+    p = c.get(f"/api/members/{uid}", headers=H(tok)).json()
+    assert p["w"][-1]["by"].endswith("(Fitness coach)") and p["a1c"][-1] == {**p["a1c"][-1], "v": 8.2, "d": lab}
+    assert p["a1c"][-1]["by"].endswith("(Doctor)") and p["glu"][-1]["c"] == "Random (RBS)"
+    flags = [f[1] for f in c.get(f"/api/members/{uid}", headers=H(doc)).json()["flags"]]
+    assert "HbA1c 8.2%" in flags and "Random sugar 12.4" in flags
+    # the member logs their own HbA1c too; an unknown glucose label becomes RBS; a date too far back is refused
+    assert c.post(f"/api/members/{uid}/logs", json={"type": "a1c", "data": {"v": 7.6}}, headers=H(tok)).status_code == 200
+    assert c.post(f"/api/members/{uid}/logs", json={"type": "glu", "data": {"c": "whenever", "v": 7.0}}, headers=H(tok)).status_code == 200
+    assert c.get(f"/api/members/{uid}", headers=H(tok)).json()["glu"][-1]["c"] == "Random (RBS)"
+    old = (date.today() - timedelta(days=400)).isoformat()
+    assert c.post(f"/api/members/{uid}/logs", json={"type": "a1c", "data": {"v": 7}, "d": old}, headers=H(tok)).status_code == 422
+    # a clinician may remove what a clinician recorded, but not the member's own entries
+    mine = c.get(f"/api/members/{uid}", headers=H(tok)).json()["a1c"][-1]["id"]
+    assert c.delete(f"/api/members/{uid}/logs/{mine}", headers=H(doc)).status_code == 404
+    assert c.delete(f"/api/members/{uid}/logs/{a1c_id}", headers=H(doc)).status_code == 200

@@ -5,8 +5,9 @@ import { createStore } from './store.js';
 import { scanMeal, coachReply, weeklyInsights } from './ai.js';
 import { getPhoto, thumb } from './camera.js';
 import * as health from './health.js';
+import { ruler, initRulers } from './ruler.js';
 import {
-  esc, pad, pd, today, ago, addD, diff, fmt, last, kes, has, tot, weekMin, lastMood, hiG, bmi, score, cycleInfo, screens,
+  esc, pad, pd, today, ago, addD, diff, fmt, last, kes, has, tot, weekMin, lastMood, hiG, GLU_KINDS, latestA1c, bmi, score, cycleInfo, screens,
   flags, urgency, decFlags, dayTot, weekDays, macroTargets, timeOf, DAYS, monWeek, stepsOn, planWeek, FOODS,
   DM, LANGS, GI, isDiabetic, dmType, budgetOf, mealGi, mealChecks, carbMetrics, MEALS, WORK, MOODS, TRI, foodEntry
 } from './model.js';
@@ -263,10 +264,16 @@ const T = {
   body() {
     const ws = p.w.filter(x => x.kg), l = last(ws) || { kg: 0, fat: 0, mus: 0, waist: 0 }, f = ws[0] || l;
     const M = { kg: ['Weight', 'kg', 'var(--teal2)'], fat: ['Body fat', '%', '#c8902a'], mus: ['Muscle', 'kg', '#2f6fb5'], waist: ['Waist', 'cm', '#b8361f'] };
-    let h = `<div class="grid2">${Object.entries(M).map(([k, [n, u]]) => { const ch = +((l[k] || 0) - (f[k] || 0)).toFixed(1), good = k === 'mus' ? ch >= 0 : ch <= 0; return `<div class="card"><span class="mute sm">${n}</span><span class="num">${l[k] || '–'} <small class="mute" style="font-size:13px">${u}</small></span><span class="ch ${good ? 'k' : 'r'}">${l[k] ? (ch > 0 ? '+' : '') + ch + ' since start' : 'Add a reading'}</span></div>`; }).join('')}</div>
-    <div class="card" style="margin-top:12px"><div class="chips">${Object.entries(M).map(([k, [n]]) => `<button data-metric="${k}" aria-pressed="${S.metric === k}">${n}</button>`).join('')}</div><svg class="chart" id="c2"></svg><p class="mute sm" style="margin:6px 0 0">BMI ${bmi(p)} · goal ${p.t.goal} kg</p></div>`;
-    if (p.mods.includes('glucose')) { const g = last(p.glu); h += `<div class="h"><h3>Blood glucose</h3><span class="mute">${g ? 'last ' + g.v + ' mmol/L' : ''}</span></div><div class="card"><svg class="chart" id="c3" style="height:130px"></svg><p class="mute sm" style="margin:6px 0 0">Green band is your target range</p></div>`; }
-    h += `<div class="card list" style="margin-top:16px">${li('scale', 'Add measurement', 'Weight, body fat, muscle, waist', 'data-open="measure"')}${p.mods.includes('glucose') ? li('drop', 'Log glucose', 'Fasting, after meal or bedtime', 'data-open="glucose"') : ''}</div>`;
+    let h = `<div class="grid2">${Object.entries(M).map(([k, [n, u]]) => { const hk = ws.filter(x => x[k]), lv = last(hk)?.[k], fv = hk[0]?.[k], ch = +((lv || 0) - (fv || 0)).toFixed(1), good = k === 'mus' ? ch >= 0 : ch <= 0; return `<div class="card"><span class="mute sm">${n}</span><span class="num">${lv || '–'} <small class="mute" style="font-size:13px">${u}</small></span><span class="ch ${good ? 'k' : 'r'}">${lv ? (ch > 0 ? '+' : '') + ch + ' since start' : 'Add a reading'}</span></div>`; }).join('')}</div>
+    <div class="card" style="margin-top:12px"><div class="chips">${Object.entries(M).map(([k, [n]]) => `<button data-metric="${k}" aria-pressed="${S.metric === k}">${n}</button>`).join('')}</div><svg class="chart" id="c2"></svg><p class="mute sm" style="margin:6px 0 0">BMI ${bmi(p)} · goal ${p.t.goal} kg${ws.length ? ` · last measured ${fmt(l.d)}${l.by ? ' by ' + esc(l.by) : ''}` : ''}</p></div>`;
+    if (p.mods.includes('glucose')) {
+      const a = latestA1c(p), prev = (p.a1c || []).slice(-2, -1)[0];
+      h += `<div class="h"><h3>Blood sugar</h3></div>
+      ${a ? `<div class="card a1c"><div><span class="mute sm">HbA1c</span><span class="num">${a.v}<small class="mute" style="font-size:13px"> %</small></span>${prev ? `<span class="ch ${a.v <= prev.v ? 'k' : 'r'}">${a.v - prev.v > 0 ? '+' : ''}${+(a.v - prev.v).toFixed(1)} since ${fmt(prev.d)}</span>` : ''}</div><span class="mute sm" style="text-align:right">${a.d ? fmt(a.d) : ''}${a.by ? `<br>by ${esc(a.by)}` : ''}<br>average of the last 3 months</span></div>` : ''}
+      <div class="card" style="margin-top:12px"><svg class="chart" id="c3" style="height:130px"></svg><p class="mute sm" style="margin:6px 0 0">All readings in mmol/L. Green band: your fasting target.</p>
+      ${p.glu.slice(-3).reverse().map(x => `<div class="res"><span>${fmt(x.d)} · ${esc(x.c)}${x.by ? `<small class="mute" style="display:block">by ${esc(x.by)}</small>` : ''}</span><span class="pill ${hiG(p, x) ? 'r' : 'k'}">${x.v}</span></div>`).join('')}</div>`;
+    }
+    h += `<div class="card list" style="margin-top:16px">${li('scale', 'Add measurement', 'Weight, body fat, muscle, waist', 'data-open="measure"')}${p.mods.includes('glucose') ? li('drop', 'Log blood sugar', 'Fasting, after meal, RBS, bedtime or HbA1c', 'data-open="glucose"') : ''}</div>`;
     return h;
   }
 };
@@ -339,8 +346,24 @@ const SH = {
   },
   breath() { return ['Box breathing', `<div class="breath" id="bb">Breathe in</div><p class="mute" style="text-align:center" id="bc">2:00</p>`]; },
   psy() { if (!has(p, 'premier')) return ['Psychologist', lockRow('premier', 'Psychologist sessions')]; return ['Psychologist', `<p class="mute" style="margin-top:0">Video sessions, 50 minutes.</p><div class="slots">${slots(['12:30', '18:00']).map(s => `<button data-psy="${s}" aria-pressed="${(p.psyNext || '').startsWith(s)}">${s}</button>`).join('')}</div><p class="mute sm">Your psychologist confirms the time in Messages.</p>`]; },
-  measure() { const l = last(p.w) || {}; return ['New measurement', `<form id="fw"><div class="grid2"><div><label for="wkg">Weight (kg)</label><input id="wkg" type="number" step="0.1" min="30" max="300" required value="${l.kg || ''}"></div><div><label for="wfat">Body fat (%)</label><input id="wfat" type="number" step="0.1" min="0" max="70" value="${l.fat || ''}"></div><div><label for="wmus">Muscle (kg)</label><input id="wmus" type="number" step="0.1" min="0" max="150" value="${l.mus || ''}"></div><div><label for="wwa">Waist (cm)</label><input id="wwa" type="number" min="0" max="250" value="${l.waist || ''}"></div></div><button class="btn" style="margin-top:16px">Save</button></form>`]; },
-  glucose() { return ['Log glucose', `<form id="fg"><label for="gc" style="margin-top:0">When</label><select id="gc"><option>Fasting</option><option>After meal</option><option>Bedtime</option></select><label for="gv">Reading (mmol/L)</label><input id="gv" type="number" step="0.1" min="1" max="40" required placeholder="6.0"><button class="btn" style="margin-top:16px">Save</button></form><div style="margin-top:14px">${p.glu.slice(-4).reverse().map(x => `<div class="res"><span>${fmt(x.d)} · ${x.c}</span><span class="pill ${hiG(p, x) ? 'r' : 'k'}">${x.v}</span></div>`).join('')}</div>`]; },
+  measure() {
+    const lv = k => last(p.w.filter(x => x[k]))?.[k], M = [['wfat', 'fat', 'Body fat', '%', 3, 60, 0.1, 30], ['wmus', 'mus', 'Muscle', 'kg', 10, 90, 0.1, 30], ['wwa', 'waist', 'Waist', 'cm', 40, 180, 0.5, 90]];
+    return ['New measurement', `<form id="fw"><p class="mute sm" style="margin-top:0">Slide the scale, or tap − and +.</p>
+    ${ruler('wkg', { label: 'Weight', unit: 'kg', min: 30, max: 200, step: 0.1, value: lv('kg') || 70 })}
+    ${M.map(([id, k, n, u, a, b, st, def]) => `<div class="mopt" data-mopt="${id}" ${lv(k) ? 'data-on="1"' : 'hidden'}>${ruler(id, { label: n, unit: u, min: a, max: b, step: st, value: lv(k) || def })}</div>`).join('')}
+    <div class="addm">${M.map(([id, k, n]) => lv(k) ? '' : `<button type="button" data-addm="${id}">+ ${n}</button>`).join('')}</div>
+    <button class="btn" style="margin-top:8px">Save</button></form>`];
+  },
+  glucose() {
+    const lastOf = c => last(p.glu.filter(x => x.c === c))?.v, a1 = latestA1c(p);
+    return ['Log blood sugar', `<form id="fg"><input type="hidden" id="gc" value="Fasting">
+    <div class="chipsel" role="radiogroup" aria-label="Type">${[...GLU_KINDS, 'HbA1c'].map((k, i) => `<button type="button" role="radio" data-gkind="${k}" aria-pressed="${i === 0}">${k}</button>`).join('')}</div>
+    <div data-gpane="mmol">${ruler('gv', { label: 'Reading', unit: 'mmol/L', min: 1, max: 33, step: 0.1, value: lastOf('Fasting') || last(p.glu)?.v || 6 })}</div>
+    <div data-gpane="a1c" hidden>${ruler('ga', { label: 'HbA1c (lab result)', unit: '%', min: 3, max: 20, step: 0.1, value: a1?.v || 6.5 })}</div>
+    <label for="gd">Date</label><input id="gd" type="date" max="${today()}" min="${ago(365)}" value="${today()}">
+    <button class="btn" style="margin-top:16px">Save</button></form>
+    <div style="margin-top:14px">${p.glu.slice(-4).reverse().map(x => `<div class="res"><span>${fmt(x.d)} · ${esc(x.c)}</span><span class="pill ${hiG(p, x) ? 'r' : 'k'}">${x.v}</span></div>`).join('')}</div>`];
+  },
   cycle() { const c = p.cyc || { last: today(), len: 28, mode: 'cycle' }; return [c.mode === 'preg' ? 'Last period' : 'Log period', `<form id="fcyc"><label for="cl" style="margin-top:0">${c.mode === 'preg' ? 'First day of last period' : 'Period started'}</label><input id="cl" type="date" max="${today()}" value="${c.last}"><label for="cn">Usual cycle length (days)</label><input id="cn" type="number" min="18" max="60" value="${c.len}"><button class="btn" style="margin-top:16px">Save</button></form><p class="mute sm">Predictions are less reliable with PCOS or irregular cycles.</p>`]; },
   meno() { const s = last(p.sym) || { hot: 3, sleep: 3, mood: 3 }; return ['Menopause check-in', `<form id="fm"><label for="mh" style="margin-top:0">Hot flashes today: <b id="mhv">${s.hot}</b> of 10</label><input type="range" id="mh" min="0" max="10" value="${s.hot}"><label for="ms">Sleep quality: <b id="msv">${s.sleep}</b> of 5</label><input type="range" id="ms" min="1" max="5" value="${s.sleep}"><label for="mm">Mood: <b id="mmv">${s.mood}</b> of 5</label><input type="range" id="mm" min="1" max="5" value="${s.mood}"><button class="btn" style="margin-top:16px">Save</button></form>`]; },
   screens() { return ['Screenings for age ' + p.age, `<div class="card" style="padding:4px 18px">${screens(p).map(s => `<div class="res"><span>${s[0]}</span><span class="mute sm" style="text-align:right">${s[1]}</span></div>`).join('')}</div><p class="mute sm">Your doctor confirms timing for you.</p>`]; },
@@ -486,6 +509,7 @@ function openS(name, arg) {
   const sh = $('sheet') || (() => { const d = document.createElement('div'); d.className = 'sheet'; d.id = 'sheet'; d.innerHTML = '<div id="sheetIn" role="dialog" aria-modal="true"></div>'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d) closeS(); }); bindSheet(d); return d; })();
   $('sheetIn').innerHTML = `<div class="grab"></div><div class="sh"><h3>${t}</h3><button class="close" data-close="1">Close</button></div>${h}`;
   sh.classList.add('on');
+  initRulers($('sheetIn'));
   if (name === 'food') { S.meal = arg; listFood(''); }
   if (name === 'breath') runBreath();
   if (name === 'chat') $('thread')?.lastElementChild?.scrollIntoView({ block: 'end' });
@@ -549,6 +573,15 @@ function onMemberClick(e) {
   if (D.mealx) { openS('mealx', D.mealx); return; }
   if (D.coach) { if (D.coach === 'chat') { openCoachChat(); return; } S.coach = D.coach; renderM(); return; }
   if (D.ask) { askCoach(D.ask); return; }
+  if (D.addm) { const o = document.querySelector(`[data-mopt="${D.addm}"]`); o.hidden = false; o.dataset.on = '1'; b.remove(); initRulers(o); return; }
+  if (D.gkind) {
+    const a1 = D.gkind === 'HbA1c'; $('gc').value = a1 ? 'a1c' : D.gkind;
+    b.parentElement.querySelectorAll('[data-gkind]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.querySelector('[data-gpane="mmol"]').hidden = a1; document.querySelector('[data-gpane="a1c"]').hidden = !a1;
+    const r = document.querySelector(a1 ? '[data-ruler="ga"]' : '[data-ruler="gv"]'); initRulers(r.parentElement);
+    const lv = a1 ? null : last(p.glu.filter(x => x.c === D.gkind))?.v;
+    r.rulerSet(lv || +r.querySelector('input').value); return;
+  }
   if (D.lang) { $('nlang').value = D.lang; b.parentElement.querySelectorAll('[data-lang]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
   if (D.coachclear) { S.coachMsgs = []; store.coachClear(user.uid).catch(() => { }); renderM(); return; }
   if (D.insights) { runInsights(); return; }
@@ -591,9 +624,9 @@ async function onMemberSubmit(e) {
   e.preventDefault(); if (role !== 'member') return;
   const f = e.target, g = id => $(id).value, v = id => +g(id), uid = user.uid;
   if (f.id === 'fcoach') { const q = $('cq'); const t = q.value; q.value = ''; askCoach(t); return; }
-  if (f.id === 'fw') return act(() => store.saveLog(uid, 'w', { kg: v('wkg'), fat: v('wfat') || 0, mus: v('wmus') || 0, waist: v('wwa') || 0 }, todayId(p.w)));
+  if (f.id === 'fw') { const on = id => document.querySelector(`[data-mopt="${id}"]`)?.dataset.on ? v(id) : 0, mine = last(p.w); return act(() => store.saveLog(uid, 'w', { kg: v('wkg'), fat: on('wfat'), mus: on('wmus'), waist: on('wwa') }, mine && mine.d === today() && !mine.by ? mine.id : undefined)); }
   if (f.id === 'fnuru') return act(() => store.updateProfile(uid, { diet: { ...p.diet, lang: g('nlang'), likes: g('nlike').trim(), avoid: g('navoid').trim(), budget: g('nbud') } })).then(() => toast('Nuru will use this from now on'));
-  if (f.id === 'fg') return act(() => store.saveLog(uid, 'glu', { c: g('gc'), v: v('gv') }));
+  if (f.id === 'fg') return act(() => g('gc') === 'a1c' ? store.saveLog(uid, 'a1c', { v: v('ga') }, null, g('gd')) : store.saveLog(uid, 'glu', { c: g('gc'), v: v('gv') }, null, g('gd')));
   if (f.id === 'fm') return act(() => store.saveLog(uid, 'sym', { hot: v('mh'), sleep: v('ms'), mood: v('mm') }, todayId(p.sym)));
   if (f.id === 'fmood') return act(async () => { await store.saveLog(uid, 'mood', { v: v('mv'), sl: v('msl') }, todayId(p.mood)); await store.saveJournal(uid, today(), g('mn').trim()); });
   if (f.id === 'fcyc') return act(() => store.updateProfile(uid, { cyc: { per: 5, ...(p.cyc || { mode: 'cycle' }), last: g('cl'), len: v('cn') || 28 } }));
@@ -636,6 +669,22 @@ function renderM(keep) {
 }
 
 /* ---------- clinician portal ---------- */
+// Readings a clinician records for a member (body measurements; blood sugar and HbA1c for doctors and nutritionists).
+function readingForms(sugarOnly) {
+  const canBody = ['doctor', 'admin', 'nutritionist', 'fitness'].includes(role) && !sugarOnly, canSugar = ['doctor', 'admin', 'nutritionist'].includes(role);
+  if (!canBody && !canSugar) return '';
+  const date = id => `<div><label for="${id}">Date</label><input id="${id}" type="date" max="${today()}" min="${ago(365)}" value="${today()}"></div>`;
+  return `<div class="dg" style="margin-bottom:14px">${canBody ? `<form class="card" id="frw"><h3>Record body measurements</h3><div class="grid2">
+    <div><label for="rkg">Weight (kg)</label><input id="rkg" type="number" step="0.1" min="30" max="300" required></div><div><label for="rfat">Body fat (%)</label><input id="rfat" type="number" step="0.1" min="0" max="70"></div>
+    <div><label for="rmus">Muscle (kg)</label><input id="rmus" type="number" step="0.1" min="0" max="150"></div><div><label for="rwa">Waist (cm)</label><input id="rwa" type="number" step="0.5" min="40" max="250"></div>
+    ${date('rwd')}</div><button class="btn" style="margin-top:12px">Save to the member's record</button></form>` : ''}
+    ${canSugar ? `<form class="card" id="frg"><h3>Record blood sugar</h3><div class="grid2">
+    <div><label for="rgc">Type</label><select id="rgc">${GLU_KINDS.map(k => `<option>${k}</option>`).join('')}<option value="a1c">HbA1c (%)</option></select></div>
+    <div><label for="rgv">Value (mmol/L, or % for HbA1c)</label><input id="rgv" type="number" step="0.1" min="1" max="40" required></div>${date('rgd')}</div>
+    <button class="btn" style="margin-top:12px">Save to the member's record</button></form>` : ''}</div>`;
+}
+
+/* ---------- clinician portal (screens) ---------- */
 const COL = { r: 'var(--red)', w: 'var(--gold)', k: 'var(--ok)' };
 const kpi = (l, v, s, c) => `<div class="card"><span class="mute sm">${l}</span><span class="num" style="${c ? 'color:' + c : ''}">${v}</span><span class="mute sm">${s}</span></div>`;
 async function showPortal() {
@@ -675,6 +724,7 @@ function renderDetail() {
     : [['over', 'Overview'], ['body', 'Body & food'], ...(isDiabetic(p) ? [['diab', 'Diabetes']] : []), ['act', 'Activity'], ['mind', 'Mind'], ['her', "Women's health"], ['notes', 'Notes & messages'], ['plan', 'Programme']];
   if (!tabsD.some(t => t[0] === S.dtab)) S.dtab = tabsD[0][0];
   const ws = p.w.filter(x => x.kg), l = last(ws) || {}, w0 = ws[0] || {}, k = tot(p), sc = last(p.scr), lm = lastMood(p);
+  const lastM = m => last(p.w.filter(x => x[m]))?.[m], firstM = m => p.w.find(x => x[m])?.[m];
   const fg = p.glu.filter(x => x.c === 'Fasting').slice(-7), avg = fg.length ? (fg.reduce((s, x) => s + x.v, 0) / fg.length).toFixed(1) : '–';
   const pct = w0.kg ? ((w0.kg - l.kg) / w0.kg * 100).toFixed(1) : '0', avgSl = p.mood.length ? (p.mood.slice(-7).reduce((s, m) => s + m.sl, 0) / Math.min(7, p.mood.length)).toFixed(1) : '–';
   const nextOpts = slots(psy ? ['12:30', '18:00'] : ['09:00', '15:30'], 6);
@@ -695,10 +745,11 @@ function renderDetail() {
     over: () => `<div class="kpis">${kpi('Weight', (l.kg || '–') + ' kg', '−' + pct + '% since joining')}${p.mods.includes('glucose') ? kpi('Fasting glucose', avg, '7-day avg, target ≤ ' + p.t.gluMax, avg > p.t.gluMax ? 'var(--red)' : '') : kpi('Body fat', (l.fat || '–') + '%', 'from ' + (w0.fat || '–') + '%')}${kpi('Mood · sleep', (lm ? MOODS[lm.v - 1][0] : '–') + ' · ' + avgSl + ' h', 'latest check-in')}${kpi('Steps', avg7.toLocaleString(), '7-day average, goal ' + p.t.steps.toLocaleString(), avg7 < p.t.steps * .3 ? 'var(--red)' : '')}</div>
      <div class="dg"><div class="card"><h3>Needs attention</h3>${flags(p).map(f => `<div class="flag"><span class="dot" style="background:${COL[f[0]]}"></span>${esc(f[1])}</div>`).join('') || '<p class="mute">Nothing flagged</p>'}${p.tri.length ? `<p class="mute sm" style="margin-bottom:0">Last symptom check ${fmt(last(p.tri).d)}: ${esc(last(p.tri).s)}</p>` : ''}</div>
      <div class="card"><h3>Weight</h3><svg class="chart" id="d1"></svg></div></div>`,
-    body: () => `<div class="kpis">${kpi('Body fat · muscle', (l.fat || '–') + '% · ' + (l.mus || '–') + ' kg', 'from ' + (w0.fat || '–') + '% · ' + (w0.mus || '–') + ' kg')}${kpi('BMI · waist', bmi(p) + ' · ' + (l.waist || '–') + ' cm', 'goal ' + p.t.goal + ' kg')}${kpi('Today', Math.round(k.k) + ' kcal', 'of ' + p.t.kcal + ' · ' + p.steps.toLocaleString() + ' steps')}</div>
+    body: () => `${readingForms()}<div class="kpis">${kpi('Body fat · muscle', (lastM('fat') || '–') + '% · ' + (lastM('mus') || '–') + ' kg', 'from ' + (firstM('fat') || '–') + '% · ' + (firstM('mus') || '–') + ' kg')}${kpi('BMI · waist', bmi(p) + ' · ' + (lastM('waist') || '–') + ' cm', 'goal ' + p.t.goal + ' kg')}${kpi('Today', Math.round(k.k) + ' kcal', 'of ' + p.t.kcal + ' · ' + p.steps.toLocaleString() + ' steps')}</div>
      <div class="dg"><div class="card"><h3>Weight</h3><svg class="chart" id="d1"></svg></div>
      <div class="card"><h3>Today's food</h3>${p.food.filter(f => f.d === today()).map(f => `<div class="res"><span class="row">${f.img ? `<img class="dthumb" src="${esc(f.img)}" alt="">` : ''}<span>${esc(f.m)}: ${esc(f.n)}${f.ai ? ' <span class="pill w" style="font-size:11px">AI scan</span>' : ''}${f.items?.length ? `<small class="mute" style="display:block">${f.items.map(esc).join(' · ')}</small>` : ''}</span></span><span class="mute">${f.k}</span></div>`).join('') || '<p class="mute">Nothing logged today</p>'}<p class="mute sm" style="margin-bottom:0">Protein ${Math.round(k.p)} g · carbs ${Math.round(k.c)} g · fat ${Math.round(k.f)} g</p></div>
-     ${p.mods.includes('glucose') ? `<div class="card"><h3>Glucose</h3><div class="tl"><table><thead><tr><th>Date</th><th>When</th><th>mmol/L</th></tr></thead><tbody>${p.glu.slice().reverse().map(x => `<tr><td>${fmt(x.d)}</td><td>${esc(x.c)}</td><td style="color:${hiG(p, x) ? 'var(--red)' : 'inherit'};font-weight:600">${x.v}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+     ${p.mods.includes('glucose') || (p.a1c || []).length ? `<div class="card"><h3>Blood sugar</h3><div class="tl"><table><thead><tr><th>Date</th><th>Type</th><th>Value</th><th>By</th></tr></thead><tbody>${[...p.glu.map(x => ({ ...x, u: 'mmol/L' })), ...(p.a1c || []).map(x => ({ ...x, c: 'HbA1c', u: '%' }))].sort((a, b) => b.ts - a.ts).map(x => `<tr><td>${fmt(x.d)}</td><td>${esc(x.c)}</td><td style="color:${(x.u === '%' ? x.v >= 7 : hiG(p, x)) ? 'var(--red)' : 'inherit'};font-weight:600;white-space:nowrap">${x.v} ${x.u}</td><td class="mute sm">${esc(x.by || 'Member')}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+     <div class="card"><h3>Body measurements</h3><div class="tl"><table><thead><tr><th>Date</th><th>kg</th><th>Fat %</th><th>Muscle</th><th>Waist</th><th>By</th></tr></thead><tbody>${p.w.slice().reverse().slice(0, 12).map(x => `<tr><td>${fmt(x.d)}</td><td><b>${x.kg || '–'}</b></td><td>${x.fat || '–'}</td><td>${x.mus || '–'}</td><td>${x.waist || '–'}</td><td class="mute sm">${esc(x.by || 'Member')}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">None yet</td></tr>'}</tbody></table></div></div>
      <div class="card"><h3>Workouts</h3>${p.work.slice().reverse().slice(0, 6).map(w => `<div class="res"><span>${fmt(w.d)} · ${esc(w.t)}</span><span class="mute">${w.m} min</span></div>`).join('') || '<p class="mute">None logged</p>'}</div></div>`,
     mind: () => `<div class="kpis">${kpi('Latest mood', lm ? MOODS[lm.v - 1][0] : '–', lm ? fmt(lm.d) : 'no check-in')}${kpi('PHQ-2 · GAD-2', sc ? sc.phq + ' · ' + sc.gad : '–', '3 or more is positive', sc && (sc.phq >= 3 || sc.gad >= 3) ? 'var(--red)' : '')}${kpi('Average sleep', avgSl + ' h', 'last 7 check-ins')}</div>
      <div class="dg"><div class="card"><h3>Mood, last two weeks</h3><svg class="chart" id="d2"></svg></div>
@@ -710,14 +761,13 @@ function renderDetail() {
     },
     diab: () => {
       const d = p.diet, dia = isDiabetic(p), days7 = Array.from({ length: 7 }, (_, i) => ago(i)), m = carbMetrics(p, days7), ch = m.checks.slice().reverse();
-      return `${dia ? `<div class="kpis">${kpi('Main meals within carb budget', m.inBudget != null ? m.inBudget + '%' : '–', 'last 7 days')}${kpi('After-meal under 10', m.afterIn ? m.afterIn[0] + ' of ' + m.afterIn[1] : '–', 'readings 30 min to 3 h after a meal', m.afterIn && m.afterIn[0] / m.afterIn[1] < .5 ? 'var(--red)' : '')}${kpi('Fasting in target', m.fasting ? m.fasting[0] + ' of ' + m.fasting[1] : '–', 'up to ' + p.t.gluMax + ' mmol/L')}${kpi('HbA1c', d.a1c ? d.a1c + '%' : '–', d.a1cD ? fmt(d.a1cD) : 'not recorded')}</div>
+      return `${readingForms(true)}${dia ? `<div class="kpis">${kpi('Main meals within carb budget', m.inBudget != null ? m.inBudget + '%' : '–', 'last 7 days')}${kpi('After-meal under 10', m.afterIn ? m.afterIn[0] + ' of ' + m.afterIn[1] : '–', 'readings 30 min to 3 h after a meal', m.afterIn && m.afterIn[0] / m.afterIn[1] < .5 ? 'var(--red)' : '')}${kpi('Fasting in target', m.fasting ? m.fasting[0] + ' of ' + m.fasting[1] : '–', 'up to ' + p.t.gluMax + ' mmol/L')}${(() => { const a = latestA1c(p); return kpi('HbA1c', a ? a.v + '%' : '–', a ? (a.d ? fmt(a.d) : '') + (a.by ? ' · ' + a.by : '') : 'not recorded', a && a.v >= 8 ? 'var(--red)' : ''); })()}</div>
       <div class="card" style="margin-top:14px"><div class="row sp"><h3 style="margin:0;white-space:nowrap">Meals, carbs &amp; sugar</h3><span class="mute sm">last 7 days · ${m.highGi.length ? 'often high GI: ' + m.highGi.map(esc).join(', ') : 'no repeated high-GI foods'}</span></div>
       <div class="tl" style="max-height:420px"><table><thead><tr><th>Day</th><th>Meal</th><th>Food</th><th>Carbs</th><th>GI</th><th>After meal</th></tr></thead><tbody>${ch.map(c => `<tr><td>${fmt(c.d)}</td><td>${esc(c.m)}</td><td>${esc(c.n)}</td><td style="color:${c.over ? 'var(--red)' : 'var(--ok)'};white-space:nowrap"><b>${c.c} g</b> <span class="mute sm">/ ${c.lo}–${c.hi}</span></td><td>${giPill(c.gi)}</td><td style="color:${c.after >= 10 ? 'var(--red)' : ''}">${c.after != null ? c.after + ' mmol/L' : '<span class="mute">–</span>'}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">No meals logged this week</td></tr>'}</tbody></table></div></div>` : ''}
       <div class="dg" style="margin-top:14px"><form class="card" id="fdiet"><h3>Personalise Nuru for ${esc((p.name || '').split(' ')[0])}</h3><p class="mute sm" style="margin-top:0">Nuru follows these in every chat and weekly review. The member sees them in Personalise Nuru.</p>
         <label for="ddm">Diabetes</label><select id="ddm">${Object.entries(DM).filter(([k]) => k !== 'unspecified').map(([k, n]) => `<option value="${k}" ${d.dm === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
         ${!dia ? '' : `<label class="chkrow"><input type="checkbox" id="dlows" ${d.lows ? 'checked' : ''}> Takes insulin or a tablet that can cause lows (Nuru adds hypo safety advice)</label>`}
         <label>Carb budget per meal (g)</label>${MEALS.map(mm => `<div class="wp" style="grid-template-columns:84px 1fr 1fr"><b style="align-self:center">${mm}</b><input type="number" min="0" max="200" data-cb="${mm}" data-i="0" value="${d.carbs[mm][0]}" aria-label="${mm} lowest"><input type="number" min="0" max="250" data-cb="${mm}" data-i="1" value="${d.carbs[mm][1]}" aria-label="${mm} highest"></div>`).join('')}
-        <div class="grid2"><div><label for="da1">Latest HbA1c (%)</label><input id="da1" type="number" step="0.1" min="3" max="20" value="${d.a1c ?? ''}"></div><div><label for="da1d">Date</label><input id="da1d" type="date" max="${today()}" value="${d.a1cD || ''}"></div></div>
         <label for="dguide">Your guidance for Nuru</label><textarea id="dguide" rows="4" maxlength="600" placeholder="e.g. Works night shifts, supper at 2 am. Keep ugali to one fist of dona. Push protein at breakfast.">${esc(d.guide)}</textarea>
         <button class="btn" style="margin-top:14px">Save</button></form>
       <div class="card"><h3>What the member chose</h3><div class="res"><span>Nuru speaks</span><span class="mute">${LANGS[d.lang]}</span></div><div class="res"><span>Loves</span><span class="mute">${esc(d.likes) || '–'}</span></div><div class="res"><span>Avoids</span><span class="mute">${esc(d.avoid) || '–'}</span></div><div class="res"><span>Budget</span><span class="mute">${d.budget === 'low' ? 'Keep it affordable' : 'Any'}</span></div>
@@ -766,10 +816,12 @@ function onPortalSubmit(e) {
     const t = g('ni').trim(), nb = $('nb')?.value || '';
     staffAct(async () => { if (t) await store.addNote(sel, psy ? 'therapy' : 'notes', t, (ROLE_NAME[role] || '')); if (nb) { await store.updateProfile(sel, psy ? { psyNext: nb + ' · Psychologist video' } : { next: nb + ' · Doctor video consult' }); await store.sendMsg(sel, 'dr', 'Your ' + (psy ? 'session' : 'follow-up') + ' is confirmed: ' + nb + '.'); } }, 'Saved');
   }
+  if (id === 'frw') { const n = x => +g(x) || 0; return staffAct(() => store.saveLog(sel, 'w', { kg: n('rkg'), fat: n('rfat'), mus: n('rmus'), waist: n('rwa') }, null, g('rwd')), 'Measurements saved to the record'); }
+  if (id === 'frg') { const a = g('rgc') === 'a1c', val = +g('rgv'); if (a && (val < 3 || val > 20)) return toast('HbA1c is a percentage between 3 and 20'); return staffAct(() => a ? store.saveLog(sel, 'a1c', { v: val }, null, g('rgd')) : store.saveLog(sel, 'glu', { c: g('rgc'), v: val }, null, g('rgd')), (a ? 'HbA1c' : 'Blood sugar') + ' saved to the record'); }
   if (id === 'fdiet') {
     const v = x => $(x)?.value, carbs = {};
     MEALS.forEach(mm => { carbs[mm] = [0, 1].map(i => +document.querySelector(`[data-cb="${mm}"][data-i="${i}"]`).value || 0); });
-    staffAct(() => store.updateProfile(sel, { ...(v('ddm') !== 'none' && !pm.mods.includes('glucose') ? { mods: [...pm.mods, 'glucose'] } : {}), diet: { ...pm.diet, dm: v('ddm'), lows: !!$('dlows')?.checked, carbs, a1c: v('da1') ? +v('da1') : null, a1cD: v('da1d') || '', guide: v('dguide').trim() } }), 'Saved. Nuru will follow this from the next message.');
+    staffAct(() => store.updateProfile(sel, { ...(v('ddm') !== 'none' && !pm.mods.includes('glucose') ? { mods: [...pm.mods, 'glucose'] } : {}), diet: { ...pm.diet, dm: v('ddm'), lows: !!$('dlows')?.checked, carbs, guide: v('dguide').trim() } }), 'Saved. Nuru will follow this from the next message.');
   }
   if (id === 'fwp') {
     const wplan = [...$('wprows').querySelectorAll('.wp')].map(r => { const v = k => r.querySelector(`[data-wp="${k}"]`).value; return { day: +v('day'), title: v('title').trim(), min: +v('min') || 0, note: v('note').trim() }; }).filter(x => x.title);

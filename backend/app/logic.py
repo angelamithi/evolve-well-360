@@ -10,7 +10,7 @@ from .diabetes import diet_of
 from .security import dec, photo_url, today
 
 DEFAULT_T = {"kcal": 1800, "steps": 8000, "water": 8, "goal": 70, "gluMax": 7.0, "move": 150}
-LOG_TYPES = ("w", "glu", "sym", "food", "work", "mood", "scr", "tri")
+LOG_TYPES = ("w", "glu", "a1c", "sym", "food", "work", "mood", "scr", "tri")
 
 
 def _iso(d: date) -> str:
@@ -23,7 +23,7 @@ def assemble(db: DB, member_id: str, viewer: str) -> dict:
     t0 = today()
     since = t0 - timedelta(days=60)
     rows = db.scalars(select(m.Log).where(m.Log.user_id == member_id).where(
-        (m.Log.type == "w") | (m.Log.d >= since)).order_by(m.Log.d, m.Log.ts)).all()
+        (m.Log.type.in_(("w", "a1c"))) | (m.Log.d >= since)).order_by(m.Log.d, m.Log.ts)).all()
     by = {k: [] for k in LOG_TYPES}
     for r in rows:
         row = {"id": r.id, "type": r.type, "d": _iso(r.d), "ts": r.ts, **(r.data or {})}
@@ -102,6 +102,14 @@ def flags(p: dict) -> list[list[str]]:
         last3 = [a["steps"] for a in synced[-3:]]
         if all(s < p["t"]["steps"] * 0.3 for s in last3):
             f.append(["w", "Low activity 3 days"])
+    a1c = p.get("a1c") or []
+    if a1c and a1c[-1]["v"] >= 8:
+        f.append(["r", f"HbA1c {a1c[-1]['v']}%"])
+    elif a1c and a1c[-1]["v"] >= 7:
+        f.append(["w", f"HbA1c {a1c[-1]['v']}%"])
+    rbs = [x for x in p["glu"] if x.get("c") == "Random (RBS)"]
+    if rbs and rbs[-1]["v"] >= 11.1 and rbs[-1]["d"] >= (today() - timedelta(days=7)).isoformat():
+        f.append(["w", f"Random sugar {rbs[-1]['v']}"])
     w4 = [x for x in p["w"] if x.get("kg")][-4:]
     if len(w4) > 1 and w4[0]["kg"] - w4[-1]["kg"] >= 1:
         f.append(["k", "Losing weight steadily"])

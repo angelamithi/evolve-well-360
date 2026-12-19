@@ -22,6 +22,7 @@ NUM, STR, BOOL, LIST = "n", "s", "b", "l"
 LOG_FIELDS = {
     "w": {"kg": (NUM, 0, 400), "fat": (NUM, 0, 80), "mus": (NUM, 0, 200), "waist": (NUM, 0, 300)},
     "glu": {"c": (STR, 0, 20), "v": (NUM, 0.5, 50)},
+    "a1c": {"v": (NUM, 3, 20)},  # HbA1c, %, usually a lab result
     "sym": {"hot": (NUM, 0, 10), "sleep": (NUM, 0, 5), "mood": (NUM, 0, 5)},
     "food": {"m": (STR, 0, 20), "n": (STR, 0, 160), "k": (NUM, 0, 5000), "p": (NUM, 0, 500), "c": (NUM, 0, 1000), "f": (NUM, 0, 500), "ai": (BOOL, 0, 0),
              "photo": (STR, 0, 32), "items": (LIST, 0, 15), "gi": (STR, 0, 1)},
@@ -53,15 +54,25 @@ def clean(type_: str, data: dict) -> dict:
         out[k] = v
     if "gi" in out and out["gi"] not in ("L", "M", "H"):
         out.pop("gi")
+    if type_ == "glu" and out.get("c") not in GLU_KINDS:
+        out["c"] = "Random (RBS)"
     return out
 
 
-def day_of(d: date | None) -> date:
-    """Accept the phone's date if close to the server's (time zones, midnight)."""
+GLU_KINDS = ("Fasting", "After meal", "Random (RBS)", "Bedtime")
+READINGS = ("w", "glu", "a1c")  # measurements a clinician may also record for a member
+STAFF_READINGS = {"w": ("doctor", "nutritionist", "fitness", "admin"), "glu": ("doctor", "nutritionist", "admin"),
+                  "a1c": ("doctor", "nutritionist", "admin")}
+ROLE_NAMES = {"doctor": "Doctor", "nutritionist": "Nutritionist", "fitness": "Fitness coach", "admin": "Clinic"}
+
+
+def day_of(d: date | None, back: int = 2) -> date:
+    """Accept the phone's date if close to the server's (time zones, midnight). Readings such as a lab HbA1c
+    may be dated up to a year back."""
     t = today()
     if d is None:
         return t
-    if not (t - timedelta(days=2) <= d <= t + timedelta(days=1)):
+    if not (t - timedelta(days=back) <= d <= t + timedelta(days=1)):
         raise HTTPException(422, "Date out of range")
     return d
 
@@ -205,8 +216,17 @@ def self_only(db, user, mid):
         raise HTTPException(403, "Only the member can change their own logs")
 
 
+def reading_access(db, user, mid, type_: str) -> str:
+    """The member changes any of their own logs; a clinician may record body measurements, blood sugar and
+    HbA1c for a member (and change or remove only what clinicians recorded)."""
+    who = access(db, user, mid)
+    if who == "self" or (type_ in STAFF_READINGS and who in STAFF_READINGS[type_]):
+        return who
+    raise HTTPException(403, "Only the member can change these logs")
+
+
 class LogIn(BaseModel):
-    type: Literal["w", "glu", "sym", "food", "work", "mood", "scr", "tri"]
+    type: Literal["w", "glu", "a1c", "sym", "food", "work", "mood", "scr", "tri"]
     data: dict
     id: str | None = Field(default=None, max_length=32)
     d: date | None = None
@@ -214,19 +234,25 @@ class LogIn(BaseModel):
 
 @router.post("/members/{mid}/logs")
 def save_log(mid: str, body: LogIn, db: DB = Depends(get_db), user: m.User = Depends(current_user)):
-    self_only(db, user, mid)
+    who = reading_access(db, user, mid, body.type)
     data, ts = clean(body.type, body.data), int(now().timestamp() * 1000)
+    if who != "self":
+        data["by"] = f"{user.name or ROLE_NAMES[who]} ({ROLE_NAMES[who]})"
+        audit(db, user, mid, f"recorded {body.type}")
+    d = day_of(body.d, back=365 if body.type in READINGS else 2)
+    if d != today():
+        ts = int(datetime.combine(d, datetime.min.time(), tzinfo=TZ).timestamp() * 1000) + 12 * 3600_000  # a back-dated reading sits at midday
     if data.get("photo"):
         ph = db.get(m.Photo, data["photo"])
         if not ph or ph.user_id != mid:
             raise HTTPException(422, "Photo not found")
     if body.id:
         row = db.get(m.Log, body.id)
-        if not row or row.user_id != mid:
+        if not row or row.user_id != mid or (who != "self" and not (row.data or {}).get("by")):
             raise HTTPException(404, "Entry not found")
-        row.type, row.data, row.ts = body.type, data, ts
+        row.type, row.data, row.ts, row.d = body.type, data, ts, d
     else:
-        row = m.Log(user_id=mid, type=body.type, d=day_of(body.d), ts=ts, data=data)
+        row = m.Log(user_id=mid, type=body.type, d=d, ts=ts, data=data)
         db.add(row)
     db.commit()
     return {"id": row.id}
@@ -234,9 +260,9 @@ def save_log(mid: str, body: LogIn, db: DB = Depends(get_db), user: m.User = Dep
 
 @router.delete("/members/{mid}/logs/{lid}")
 def delete_log(mid: str, lid: str, db: DB = Depends(get_db), user: m.User = Depends(current_user)):
-    self_only(db, user, mid)
     row = db.get(m.Log, lid)
-    if not row or row.user_id != mid:
+    who = reading_access(db, user, mid, row.type if row else "")
+    if not row or row.user_id != mid or (who != "self" and not (row.data or {}).get("by")):
         raise HTTPException(404, "Entry not found")
     if (row.data or {}).get("photo"):
         media.delete(db, mid, row.data["photo"])

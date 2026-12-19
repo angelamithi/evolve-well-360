@@ -31,7 +31,7 @@ export function assemble(id, prof, logs, day, msgs, journal = [], notes = [], th
     meds: prof.meds || [], wplan: prof.wplan || [], diet: dietOf(prof),
     activity: daysMap ? Object.entries(daysMap).filter(([d]) => diff(today(), d) < 30).sort().map(([d, x]) => ({ d, steps: x.steps || 0, active: x.active || 0, src: x.src || 'manual' })) : [],
     stepsSrc: day?.src || 'manual',
-    w: by('w'), glu: by('glu'), sym: by('sym'), food: by('food'), work: by('work'),
+    w: by('w'), glu: by('glu'), a1c: by('a1c'), sym: by('sym'), food: by('food'), work: by('work'),
     mood: by('mood').map(m => ({ ...m, n: jm[m.d] || '' })), scr: by('scr'), tri: by('tri'),
     steps: day?.steps || 0, water: day?.water || 0, done,
     msgs: (msgs || []).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0)),
@@ -42,7 +42,10 @@ export function assemble(id, prof, logs, day, msgs, journal = [], notes = [], th
 export const tot = p => p.food.filter(f => f.d === today()).reduce((s, f) => ({ k: s.k + f.k, p: s.p + f.p, c: s.c + f.c, f: s.f + f.f }), { k: 0, p: 0, c: 0, f: 0 });
 export const weekMin = p => p.work.filter(w => diff(today(), w.d) < 7).reduce((s, w) => s + w.m, 0);
 export const lastMood = p => last(p.mood);
-export const hiG = (p, x) => x.v > (x.c === 'Fasting' ? p.t.gluMax : 10);
+export const GLU_KINDS = ['Fasting', 'After meal', 'Random (RBS)', 'Bedtime'];
+export const hiG = (p, x) => x.v > (x.c === 'Fasting' ? p.t.gluMax : x.c === 'Random (RBS)' ? 11.1 : 10);
+// The newest HbA1c: from the HbA1c readings, else the value the care team typed into the diabetes profile.
+export const latestA1c = p => { const l = last(p.a1c || []); return l ? { v: l.v, d: l.d, by: l.by || '' } : p.diet?.a1c ? { v: p.diet.a1c, d: p.diet.a1cD || '', by: '' } : null; };
 export const bmi = p => p.w.length ? (last(p.w).kg / ((p.height / 100) ** 2)).toFixed(1) : '–';
 
 export function score(p) {
@@ -93,6 +96,10 @@ export function flags(p) {
   if (gap >= 4) f.push(['r', gap > 60 ? 'No logs yet' : `No logs for ${gap} days`]);
   if (p.msgs.length && last(p.msgs).from === 'me') f.push(['w', 'Unanswered message']);
   if ((p.next || 'Not booked') === 'Not booked' && p.plan !== 'essential') f.push(['w', 'No follow-up booked']);
+  const a1 = last(p.a1c || []);
+  if (a1 && a1.v >= 8) f.push(['r', `HbA1c ${a1.v}%`]); else if (a1 && a1.v >= 7) f.push(['w', `HbA1c ${a1.v}%`]);
+  const rbs = last(p.glu.filter(x => x.c === 'Random (RBS)'));
+  if (rbs && rbs.v >= 11.1 && diff(today(), rbs.d) <= 7) f.push(['w', `Random sugar ${rbs.v}`]);
   const synced = (p.activity || []).filter(a => a.src !== 'manual');
   if (synced.length >= 3 && synced.slice(-3).every(a => a.steps < p.t.steps * .3)) f.push(['w', 'Low activity 3 days']);
   const w = p.w.slice(-4); if (w.length > 1 && w[0].kg - last(w).kg >= 1) f.push(['k', 'Losing weight steadily']);

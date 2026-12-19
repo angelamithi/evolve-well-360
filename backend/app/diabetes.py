@@ -104,6 +104,15 @@ def food_table_text() -> str:
     return "\n".join(f"- {GI_WORD[k].upper()} GI: " + "; ".join(v) for k, v in by.items())
 
 
+def latest_a1c(p: dict):
+    """The newest HbA1c: from the HbA1c readings, else the value the care team typed into the diabetes profile."""
+    logs = p.get("a1c") or []
+    if logs:
+        return logs[-1]["v"], logs[-1]["d"]
+    d = diet_of(p)
+    return d["a1c"], d["a1cD"]
+
+
 # ---------- the member's own patterns ----------
 def _ts(x):
     return x.get("ts") or 0
@@ -222,8 +231,12 @@ def glucose_context(p: dict, days: set[str]) -> list[str]:
     if not is_diabetic(p):
         return []
     d = diet_of(p)
+    a1c, a1c_d = latest_a1c(p)
     lines = [f"Diabetes: {DM_NAME[dm_type(p)]}" + (", takes medicine that can cause lows" if d["lows"] else "")
-             + (f"; latest HbA1c {d['a1c']}%" + (f" ({d['a1cD']})" if d["a1cD"] else "") if d["a1c"] else "") + "."]
+             + (f"; latest HbA1c {a1c}%" + (f" ({a1c_d})" if a1c_d else "") if a1c else "") + "."]
+    rbs = [g for g in p.get("glu", []) if g.get("c") == "Random (RBS)" and g["d"] in days]
+    if rbs:
+        lines.append("Random blood sugar (RBS) this week: " + ", ".join(f"{g['v']}" for g in rbs[-5:]) + " mmol/L.")
     today_s = max(days)
     tday = [c for c in meal_checks(p, {today_s})]
     if tday:
