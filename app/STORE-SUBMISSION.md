@@ -98,3 +98,28 @@ No advertising, no third-party tracking, no analytics SDK.
 - [ ] Screenshots, icon (generated), and description in both stores.
 - [ ] Android: signed `.aab` uploaded. Organisation account, or 12 testers for 14 days if it is a new personal account.
 - [ ] iOS: archive uploaded from Xcode. Export compliance is answered by `ITSAppUsesNonExemptEncryption = false` (the app only uses standard HTTPS).
+
+## Production-signed Android builds (APK and Play Store bundle)
+
+GitHub builds the production APK and the `.aab` bundle for Google Play once these four repository secrets exist
+(Settings › Secrets and variables › Actions › **Secrets** tab): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Without them it builds a debug APK.
+
+Make the upload key once, on your laptop (WSL or Ubuntu):
+
+```bash
+sudo apt install -y openjdk-21-jdk-headless
+keytool -genkeypair -v -keystore ~/evolve-upload.jks -alias evolve -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 ~/evolve-upload.jks; echo
+```
+
+- `ANDROID_KEYSTORE_BASE64`: the long line the last command prints.
+- `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD`: the password you chose (keytool uses the same one for both).
+- `ANDROID_KEY_ALIAS`: `evolve`.
+
+Keep `evolve-upload.jks` and its password in a password manager and off GitHub. Every update to the app must be signed
+with the same key. On Google Play, turn on Play App Signing (the default): Google then holds the final signing key, and
+a lost upload key can be replaced through Play support.
+
+A production APK is signed differently from the debug test APKs: uninstall any test copy from a phone before installing
+it. Each GitHub build has a higher version number, so later production APKs install over earlier ones.

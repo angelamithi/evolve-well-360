@@ -3,7 +3,7 @@
 # Set the repository variable API_URL (Settings > Secrets and variables > Actions > Variables), e.g.
 #   https://app.evolvewellhealthcare.co.ke/api
 # Without it the APK runs in demo mode with sample data.
-name: Build Android test APK
+name: Build Android app
 
 on:
   workflow_dispatch:
@@ -34,7 +34,12 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         with:
+          # The old default ('tools platform-tools') fails: 'tools' no longer exists. Gradle fetches the SDK platform it needs.
           packages: platform-tools
+
+      - name: Remove Windows Zone.Identifier files (left by copying from Windows; Android rejects them)
+        working-directory: .
+        run: find . -name '*:Zone.Identifier' -type f -print -delete
 
       - name: Install
         run: npm ci --no-audit --no-fund
@@ -46,14 +51,31 @@ jobs:
           npx vite build
           npx cap sync android
 
-      - name: Build the APK
+      # With the four ANDROID_* repository secrets set, this builds the production APK and the Play Store bundle (.aab),
+      # signed with the clinic's own key. Without them it builds a debug APK for testing.
+      - name: Build the app
         working-directory: app/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          EW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          EW_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          EW_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EW_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/evolve-upload.jks"
+            export EW_KEYSTORE="$RUNNER_TEMP/evolve-upload.jks"
+            ./gradlew assembleRelease bundleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: evolve-well-360-test-apk
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          name: evolve-well-360-android
+          path: |
+            app/android/app/build/outputs/apk/**/*.apk
+            app/android/app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error
           retention-days: 14

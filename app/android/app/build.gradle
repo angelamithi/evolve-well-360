@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "ke.co.evolvewellhealthcare.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Every GitHub build gets a higher number, so a new APK installs over the old one (and Play accepts it).
+        versionCode((System.getenv("EW_VERSION_CODE") ?: "1") as Integer)
+        versionName "1.0.${System.getenv("EW_VERSION_CODE") ?: "0"}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +23,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Production signing: the GitHub build passes the clinic's upload key in these variables (see STORE-SUBMISSION.md).
+    // The key file itself is never in the repository.
+    signingConfigs {
+        release {
+            if (System.getenv("EW_KEYSTORE")) {
+                storeFile file(System.getenv("EW_KEYSTORE"))
+                storePassword System.getenv("EW_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("EW_KEY_ALIAS")
+                keyPassword System.getenv("EW_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            if (System.getenv("EW_KEYSTORE")) {
+                signingConfig signingConfigs.release
+            }
+            // Shrinking is off: it can strip classes the Capacitor plugins load by name, which crashes the app at runtime.
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
